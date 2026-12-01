@@ -1760,7 +1760,11 @@ const ytOk = u => /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(u||'
 
 function todaySession() {
   const k = curDay();
-  data.sessions[k] ||= { workout: data.weekPlan[curDate().getDay()], done: [], finished: false };
+  const plan = data.weekPlan[curDate().getDay()], cur = data.sessions[k];
+  // dia guardado com um treino que já não existe (plano antigo) e ainda não registado → usa o plano atual
+  if (cur && !cur.finished && !data.workouts[cur.workout] && !['L','R'].includes(cur.workout) || cur && !cur.finished && cur.workout !== plan && ['L','R'].includes(cur.workout) && !(cur.done||[]).length)
+    delete data.sessions[k];
+  data.sessions[k] ||= { workout: plan, done: [], finished: false };
   return data.sessions[k];
 }
 function classesToday() {
