@@ -173,6 +173,11 @@
   .lb-grp { font-weight:700; margin:12px 0 4px; color:var(--food); font-size:15px; }
   .lb-ing { margin:0; padding-left:20px; line-height:1.55; font-size:15px; }
   .lb-prep { font-size:15px; line-height:1.55; margin:6px 0 0; }
+  .ex .kg { display:flex; align-items:center; gap:8px; margin-top:6px; flex-wrap:wrap; }
+  .ex .kg input { width:84px; padding:6px 8px; font-size:14px; }
+  .ex .kg small { font-size:12px; }
+  .ex .vid { display:inline-block; margin-top:6px; padding:6px 10px; font-size:13px; border-radius:10px; background:var(--body-soft); color:var(--body); text-decoration:none; font-weight:600; }
+  .edit-vid { grid-column:1 / -1; }
   .classes { font-size:14px; color:var(--muted); margin-top:6px; line-height:1.5; }
   .edit-ex { display:grid; grid-template-columns:1fr 1fr 1fr 30px; gap:6px; align-items:center; margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid var(--line); }
   .edit-ex > input:first-child { grid-column:1 / -1; font-weight:600; }
@@ -295,6 +300,22 @@
   <header><h1>Treino</h1><div class="daynav"><button data-dn="-1" aria-label="Dia anterior">‹</button><label class="dn-lbl"><span class="dn-txt"></span><input type="date" class="dn-in"></label><button data-dn="1" aria-label="Dia seguinte">›</button></div></header>
   <button class="secondary backtoday" style="width:100%;padding:9px">← Voltar a hoje</button>
   <div id="trMain"></div>
+  <div class="card">
+    <details class="hist">
+      <summary class="hist-main" style="background:var(--water-soft);color:var(--water)">Como ler o treino</summary>
+      <ul class="note" style="margin-top:12px;padding-left:18px;line-height:1.6">
+        <li><b>4x 10/8</b>: 10 repetições do 1.º exercício + 8 do 2.º = 1 volta. Faz 4 voltas.</li>
+        <li><b>⬇</b>: baixar o peso entre as repetições.</li>
+        <li><b>II</b>: pés paralelos · <b>\ /</b>: pés abduzidos</li>
+        <li><b>HBC</b>: halteres</li>
+        <li><b>Direto</b>: movimento mais rápido</li>
+        <li><b>Curto alto</b>: do meio para cima</li>
+        <li><b>Max</b>: o máximo de vezes que conseguires</li>
+        <li><b>Segura 2"</b>: contar 2 segundos na posição indicada</li>
+        <li>Pausa entre séries: até 40". Aeróbico no fim.</li>
+      </ul>
+    </details>
+  </div>
   <div class="card">
     <h2>Hoje fiz outra coisa</h2>
     <div class="grid2">
@@ -1675,40 +1696,60 @@ renderBook();
 
 /* ---------- TREINO ---------- */
 // METs do Compêndio de Atividades Físicas (2011/2024)
-const MET = { strength:3.5, cycle:9.0, cross:7.5, walk:4.3 };
+// Compêndio: elíptica 5,0 (moderado); escada (stair-treadmill) 9,0
+const MET = { strength:3.5, cycle:9.0, cross:7.5, walk:4.3, elliptical:5.0, stairs:9.0 };
 const CLASSES = { // horário do Fitness Factory indicado pela Ana (dia 0=domingo)
   cycle: { name:'Cycle', times:{2:['19:00'],4:['17:30'],5:['12:30']} },
   cross: { name:'Cross Training', times:{2:['12:30','19:45'],4:['18:30'],5:['08:30','13:15']} }
 };
 const WD = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+// Treino Online Carol Vaz — Séries A, B e C, divididas em perna e braço
 function defaultWorkouts() {
-  const st = (name, sets, reps, rest) => ({ name, sets, reps, rest });
-  const cl = (name, cls, min) => ({ name, cls, min });
+  const st = (name, sets, reps, load, scheme) => ({ name, sets, reps, rest:40, load, video:'', ...(scheme?{scheme}:{}) });
+  const ca = (name, cardio, min) => ({ name, cardio, min, video:'' });
+  const walk = () => ca('Caminhada intensa','walk',30), stairs = () => ca("Escada 3x10' + 1' agrupado",'stairs',30), ell = () => ca('Elíptico','elliptical',30);
   return {
-    A: { name:'Glúteos e posteriores', items:[ st('Hip thrust na máquina',4,'10–12',90), st('Peso morto romeno com halteres',3,'10–12',90),
-         st('Abdução na máquina',3,'15',60), st('Afundo búlgaro',3,'10 por perna',60), st('Flexão de pernas (leg curl)',3,'12',60), st('Prancha',3,'30–40 s',30) ] },
-    B: { name:'Cross Training + braços', items:[ cl('Aula de Cross Training','cross',30), st('Remada baixa na polia',3,'12',60),
-         st('Bíceps com halteres',3,'12',45), st('Tríceps na polia',3,'12',45) ] },
-    C: { name:'Pernas com foco nos glúteos', items:[ st('Leg press, pés altos',4,'10–12',90), st('Agachamento goblet',3,'12',90),
-         st('Kickback de glúteo na polia',3,'12 por perna',45), st('Extensão de pernas',3,'12–15',60), st('Abdução na máquina',3,'15',60),
-         st('Elevação de pernas deitada',3,'12',30) ] },
-    D: { name:'Cycle + costas, braços e core', items:[ cl('Aula de Cycle','cycle',30), st('Puxada à frente na polia',3,'12',60),
-         st('Elevação lateral leve (se o ombro deixar)',3,'12–15',45), st('Bíceps martelo',3,'12',45), st('Tríceps com corda',3,'12',45),
-         st('Prancha lateral',3,'20–30 s por lado',30) ] }
+    A1: { name:'Série A · Perna', items:[ st('Afundo + passada no Smith',4,'10/8','moderada'), st('Agachamento lento profundo',5,'12','moderada'),
+         st("Agachamento sumô + 1' isometria na parede",4,'15','pesada / pesada'), st('Leg 45 (curto + inteiro)',4,'20/12','pesada'),
+         st('Cadeira extensora (pés II + \\ /)',4,'8/12','pesada / moderada'), st('Cadeira adutora',4,'20','pesada'), walk() ] },
+    A2: { name:'Série A · Braço', items:[ st('Tríceps francês HBC',4,'20','moderada'), st('Tríceps corda + ABS supra corda',4,'12/30','moderada / pesada'),
+         st('Crucifixo HBC + ABS remador',4,'15/20','moderada'), st('Flexão de braço',4,'max',''), walk() ] },
+    B1: { name:'Série B · Perna', items:[ st('Stiff barra + recolhimento',4,'12/15','pesada / pesada'), st('Mesa flexora unilateral + simultânea',4,'8/15','pesada'),
+         st('Cadeira flexora',5,'8 ⬇ 10 ⬇ 12','pesada'), st('Panturrilha na máquina',4,'20/20','pesada'), stairs() ] },
+    B2: { name:'Série B · Braço', items:[ st('Puxada por trás + elevação lateral HBC',4,'20/12','pesada / moderada'),
+         st('Puxada pela frente + desenvolvimento HBC',4,'8/12','pesada / moderada'), st('ABS oblíquo argola',4,'12/30','pesada'), stairs() ] },
+    C1: { name:'Série C · Perna', items:[ st('Extensão de quadril de lado + elevação pélvica',4,'20/20','pesada / pesada'), st('Perna reta curta',5,'15','pesada'),
+         st('Coice cross (lento)',5,'10','pesada'), st('Cadeira abdutora (curta meio + inteira)',4,'12/20','pesada','2×12 ⬇ 2×20'), ell() ] },
+    C2: { name:'Série C · Braço', items:[ st('Gravitron',4,'10','pesada'), st('Rosca bíceps HBC',4,'15','moderada'), st('Bíceps barra cross',4,'12','pesada'),
+         st('Martelo HBC + ABS infra prancha',4,'15/30','pesada'), ell() ] }
   };
 }
 function ensureTraining() {
   if (!data.workouts) data.workouts = defaultWorkouts();
   if (!data.weekPlan) data.weekPlan = { 0:'R', 1:'A', 2:'B', 3:'C', 4:'D', 5:'L', 6:'R' };   // L = aula à escolha, R = descanso
   data.sessions ||= {};
+  if ((data.trV||0) < 2) {   // passar para o treino da Carol Vaz (uma vez)
+    data.workouts = defaultWorkouts();
+    data.weekPlan = { 0:'R', 1:'A1', 2:'A2', 3:'B1', 4:'B2', 5:'C1', 6:'C2' };
+    for (const [k,ses] of Object.entries(data.sessions)) if (k >= dayKey() && !ses.finished && !(ses.done||[]).length) delete data.sessions[k];
+    data.trV = 2; save();
+  }
 }
 ensureTraining();
 const PLAN_LBL = { R:'Descanso (caminhada)', L:'Aula à escolha (Cycle ou Cross Training)' };
 const wLabel = id => data.workouts[id] ? `${id} – ${data.workouts[id].name}` : (PLAN_LBL[id] || id);
-const itemSecs = it => it.cls ? it.min*60 : it.sets * (45 + it.rest);          // ~45 s por série + pausa
+const itemSecs = it => (it.cls||it.cardio) ? it.min*60 : it.sets * (45 + it.rest);          // ~45 s por série + pausa
 const curWeight = () => (data.measures.filter(m=>m.weight).sort((a,b)=>b.date.localeCompare(a.date))[0] || {}).weight || num((data.profile||{}).weight) || 0;
 const kcalFor = (met, min) => Math.round(met * curWeight() * min / 60);
 let trTime = 0, restTimer = null;
+function lastKg(wid, name) {   // última carga registada neste exercício, antes do dia aberto
+  const today = curDay();
+  for (const k of Object.keys(data.sessions).filter(k => k < today).sort().reverse()) {
+    const v = ((data.sessions[k]||{}).kg||{})[name]; if (v) return { v, k };
+  }
+  return null;
+}
+const ytOk = u => /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(u||'');
 
 function todaySession() {
   const k = curDay();
@@ -1739,9 +1780,13 @@ function renderTreino() {
       <div class="chips">${[0,30,45,60].map(t=>`<button data-tt="${t}" class="${trTime===t?'active':''}">${t?t+' min':'Tudo'}</button>`).join('')}</div>
       <p class="note" style="margin-top:2px">Tempo estimado: ~${total} min${cut?` · ${cut} exercício${cut>1?'s':''} fora por falta de tempo`:''}</p>
       ${idx.map(i => { const it = w.items[i], on = ses.done.includes(i);
+        const isTime = it.cls || it.cardio, lk = isTime ? null : lastKg(wid, it.name), kgv = ((ses.kg||{})[it.name]) || '';
+        const det = it.cls ? `${it.min} min de aula` : it.cardio ? `${it.min} min · aeróbico` : `${esc(it.scheme || `${it.sets}x ${it.reps}`)} · pausa ${it.rest}"${it.load?` · carga ${esc(it.load)}`:''}`;
         return `<div class="ex ${on?'done':''}"><button class="chk ${on?'on':''}" data-chk="${i}">${on?'✓':''}</button>
-          <div class="info"><b>${esc(it.name)}</b><small>${it.cls ? `${it.min} min de aula` : `${it.sets} × ${esc(it.reps)} · pausa ${it.rest} s`}</small></div>
-          ${it.cls ? '' : `<button class="rest" data-rest="${it.rest}">⏱ ${it.rest}s</button>`}</div>`; }).join('')}
+          <div class="info"><b>${esc(it.name)}</b><small>${det}</small>
+          ${isTime ? '' : `<div class="kg"><input data-kg="${esc(it.name)}" value="${esc(kgv)}" placeholder="kg" inputmode="decimal"><small class="muted">${lk ? `Última: ${esc(lk.v)} kg` : 'Carga que fizeste'}</small></div>`}
+          ${ytOk(it.video) ? `<a class="vid" href="${esc(it.video)}" target="_blank" rel="noopener">▶ Ver vídeo</a>` : ''}</div>
+          ${isTime ? '' : `<button class="rest" data-rest="${it.rest}">⏱ ${it.rest}s</button>`}</div>`; }).join('')}
       <div class="row"><button class="food" id="trFinish">${ses.finished ? 'Atualizar registo' : '✓ Treino feito'}</button></div>
     </div>`;
   }
@@ -1749,6 +1794,8 @@ function renderTreino() {
   $('trMain').querySelectorAll('[data-tt]').forEach(b => b.onclick = () => { trTime = +b.dataset.tt; renderTreino(); });
   $('trMain').querySelectorAll('[data-chk]').forEach(b => b.onclick = () => {
     const i = +b.dataset.chk, d = ses.done; const j = d.indexOf(i); if (j>=0) d.splice(j,1); else d.push(i); save(); renderTreino(); });
+  $('trMain').querySelectorAll('[data-kg]').forEach(inp => inp.onchange = () => {
+    ses.kg ||= {}; const v = inp.value.trim(); if (v) ses.kg[inp.dataset.kg] = v; else delete ses.kg[inp.dataset.kg]; save(); });
   $('trMain').querySelectorAll('[data-rest]').forEach(b => b.onclick = () => startRest(+b.dataset.rest));
   if ($('trFinish')) $('trFinish').onclick = finishWorkout;
   // outro treino
@@ -1764,7 +1811,7 @@ function finishWorkout() {
   const ses = todaySession(), w = data.workouts[ses.workout]; if (!w) return;
   const used = ses.done.length ? ses.done : w.items.map((_,i)=>i);
   let kcal = 0, mins = 0;
-  for (const i of used) { const it = w.items[i]; if (!it) continue; const m = itemSecs(it)/60; mins += m; kcal += kcalFor(it.cls ? MET[it.cls] : MET.strength, m); }
+  for (const i of used) { const it = w.items[i]; if (!it) continue; const m = itemSecs(it)/60; mins += m; kcal += kcalFor((it.cls||it.cardio) ? MET[it.cls||it.cardio] : MET.strength, m); }
   const ans = prompt('Quantos minutos treinaste?', Math.round(mins)); if (ans === null) return;
   const real = num(ans) || Math.round(mins);
   // minutos a mais contam como musculação; minutos a menos reduzem proporcionalmente
@@ -1817,24 +1864,25 @@ function renderTrEdit() {
   $('trEdit').innerHTML = Object.entries(data.workouts).map(([id,w]) => `<details class="mday" data-id="${id}" ${openIds.includes(id)?'open':''}><summary class="mday-btn">${esc(id)} – ${esc(w.name)}</summary>
     <div class="mday-body">
       <label style="margin-top:0">Nome do treino</label><input data-wn="${id}" value="${esc(w.name)}">
-      <p class="note">Por ordem de prioridade. Em cada exercício: séries · repetições · pausa (segundos).</p>
-      ${w.items.map((it,i) => it.cls
-        ? `<div class="edit-ex"><input value="${esc(it.name)}" data-f="name" data-w="${id}" data-i="${i}"><span class="muted" style="grid-column:span 2;font-size:13px">aula · minutos:</span><input value="${it.min}" data-f="min" data-w="${id}" data-i="${i}" inputmode="numeric"><button class="x" data-del="${id}:${i}">✕</button></div>`
-        : `<div class="edit-ex"><input value="${esc(it.name)}" data-f="name" data-w="${id}" data-i="${i}"><input value="${it.sets}" data-f="sets" data-w="${id}" data-i="${i}" inputmode="numeric"><input value="${esc(it.reps)}" data-f="reps" data-w="${id}" data-i="${i}"><input value="${it.rest}" data-f="rest" data-w="${id}" data-i="${i}" inputmode="numeric"><button class="x" data-del="${id}:${i}">✕</button></div>`).join('')}
+      <p class="note">Por ordem de prioridade. Em cada exercício: séries · repetições · pausa (segundos) e, por baixo, o link do vídeo.</p>
+      ${w.items.map((it,i) => ((it.cls||it.cardio)
+        ? `<div class="edit-ex"><input value="${esc(it.name)}" data-f="name" data-w="${id}" data-i="${i}"><span class="muted" style="grid-column:span 2;font-size:13px">${it.cls?'aula':'aeróbico'} · minutos:</span><input value="${it.min}" data-f="min" data-w="${id}" data-i="${i}" inputmode="numeric"><button class="x" data-del="${id}:${i}">✕</button></div>`
+        : `<div class="edit-ex"><input value="${esc(it.name)}" data-f="name" data-w="${id}" data-i="${i}"><input value="${it.sets}" data-f="sets" data-w="${id}" data-i="${i}" inputmode="numeric"><input value="${esc(it.reps)}" data-f="reps" data-w="${id}" data-i="${i}"><input value="${it.rest}" data-f="rest" data-w="${id}" data-i="${i}" inputmode="numeric"><button class="x" data-del="${id}:${i}">✕</button></div>`).replace(/<\/div>$/, `<input class="edit-vid" value="${esc(it.video||'')}" data-f="video" data-w="${id}" data-i="${i}" placeholder="🎬 Link do YouTube (opcional)" inputmode="url"></div>`)).join('')}
       <div class="row"><button class="secondary" data-add="${id}">+ Exercício</button></div>
     </div></details>`).join('') + `<div class="row"><button class="secondary danger" id="trReset">Repor treinos originais</button></div>`;
   const E = $('trEdit');
   E.querySelectorAll('[data-wn]').forEach(inp => inp.onchange = () => { data.workouts[inp.dataset.wn].name = inp.value.trim() || data.workouts[inp.dataset.wn].name; save(); renderTreino(); });
   E.querySelectorAll('[data-f]').forEach(inp => inp.onchange = () => {
     const it = data.workouts[inp.dataset.w].items[+inp.dataset.i], f = inp.dataset.f;
+    if (f === 'video') { const u = inp.value.trim(); if (u && !ytOk(u)) { alert('Cola um link do YouTube (começa por https://youtu.be/ ou https://www.youtube.com/).'); inp.value = it.video||''; return; } it.video = u; save(); renderTreino(); return; }
     it[f] = ['sets','rest','min'].includes(f) ? (Math.max(0, Math.round(num(inp.value)||0)) || it[f]) : inp.value.trim();
     save(); renderTreino();
   });
   E.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const [id,i] = b.dataset.del.split(':');
     if (confirm('Tirar este exercício do treino?')) { data.workouts[id].items.splice(+i,1); save(); renderTreino(); } });
   E.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const n = prompt('Nome do exercício:'); if (!n) return;
-    data.workouts[b.dataset.add].items.push({ name:n.trim(), sets:3, reps:'12', rest:60 }); save(); renderTreino(); });
-  $('trReset').onclick = () => { if (confirm('Repor os treinos A, B, C e D originais? As tuas alterações aos exercícios perdem-se.')) { data.workouts = defaultWorkouts(); save(); renderTreino(); } };
+    data.workouts[b.dataset.add].items.push({ name:n.trim(), sets:4, reps:'12', rest:40, video:'' }); save(); renderTreino(); });
+  $('trReset').onclick = () => { if (confirm('Repor as Séries A, B e C originais? As tuas alterações aos exercícios perdem-se.')) { data.workouts = defaultWorkouts(); save(); renderTreino(); } };
 }
 
 /* ---------- arranque ---------- */
