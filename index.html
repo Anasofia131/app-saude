@@ -173,7 +173,7 @@
   .lb-grp { font-weight:700; margin:12px 0 4px; color:var(--food); font-size:15px; }
   .lb-ing { margin:0; padding-left:20px; line-height:1.55; font-size:15px; }
   .lb-prep { font-size:15px; line-height:1.55; margin:6px 0 0; }
-  .ex .kg { display:flex; align-items:center; gap:8px; margin-top:6px; flex-wrap:wrap; }
+  .ex .kg { display:flex; align-items:center; gap:5px; margin-top:6px; flex-wrap:wrap; }
   .ex .kg input { width:84px; padding:6px 8px; font-size:14px; }
   .ex .kg small { font-size:12px; }
   .ex .vid { display:inline-block; margin-top:6px; padding:6px 10px; font-size:13px; border-radius:10px; background:var(--body-soft); color:var(--body); text-decoration:none; font-weight:600; }
@@ -1748,11 +1748,11 @@ const wLabel = id => data.workouts[id] ? `${id} – ${data.workouts[id].name}` :
 const itemSecs = it => (it.cls||it.cardio) ? it.min*60 : it.sets * (45 + it.rest);          // ~45 s por série + pausa
 const curWeight = () => (data.measures.filter(m=>m.weight).sort((a,b)=>b.date.localeCompare(a.date))[0] || {}).weight || num((data.profile||{}).weight) || 0;
 const kcalFor = (met, min) => Math.round(met * curWeight() * min / 60);
-let trTime = 0, restTimer = null;
+let trTime = 0, restTimer = null, kgPlus = {};
 function lastKg(wid, name) {   // última carga registada neste exercício, antes do dia aberto
   const today = curDay();
   for (const k of Object.keys(data.sessions).filter(k => k < today).sort().reverse()) {
-    const v = ((data.sessions[k]||{}).kg||{})[name]; if (v) return { v, k };
+    let v = ((data.sessions[k]||{}).kg||{})[name]; if (Array.isArray(v)) v = v.filter(Boolean).join(' · '); if (v) return { v, k };
   }
   return null;
 }
@@ -1791,11 +1791,12 @@ function renderTreino() {
       <div class="chips">${[0,30,45,60].map(t=>`<button data-tt="${t}" class="${trTime===t?'active':''}">${t?t+' min':'Tudo'}</button>`).join('')}</div>
       <p class="note" style="margin-top:2px">Tempo estimado: ~${total} min${cut?` · ${cut} exercício${cut>1?'s':''} fora por falta de tempo`:''}</p>
       ${idx.map(i => { const it = w.items[i], on = ses.done.includes(i);
-        const isTime = it.cls || it.cardio, lk = isTime ? null : lastKg(wid, it.name), kgv = ((ses.kg||{})[it.name]) || '';
+        const isTime = it.cls || it.cardio, lk = isTime ? null : lastKg(wid, it.name), kgr = ((ses.kg||{})[it.name]), kga = Array.isArray(kgr) ? kgr : (kgr ? [kgr] : []);
         const det = it.cls ? `${it.min} min de aula` : it.cardio ? `${it.min} min · aeróbico` : `${esc(it.scheme || `${it.sets}x ${it.reps}`)} · pausa ${it.rest}"${it.load?` · carga ${esc(it.load)}`:''}`;
         return `<div class="ex ${on?'done':''}"><button class="chk ${on?'on':''}" data-chk="${i}">${on?'✓':''}</button>
           <div class="info"><b>${esc(it.name)}</b><small>${det}</small>${it.sup ? `<small style="display:block;color:var(--food);font-weight:600">🔗 Intercalado com o seguinte</small>` : ''}
-          ${isTime ? '' : `<div class="kg"><input data-kg="${esc(it.name)}" value="${esc(kgv)}" placeholder="kg" inputmode="decimal"><small class="muted">${lk ? `Última: ${esc(lk.v)} kg` : 'Carga que fizeste'}</small></div>`}
+          ${isTime ? '' : `<div class="kg">${Array.from({length: Math.max(1, kga.length + (kgPlus[it.name]||0))}, (_,n) => `<input data-kg="${esc(it.name)}" data-s="${n}" value="${esc(kga[n]||'')}" placeholder="kg" inputmode="decimal" style="width:54px;padding:6px 4px;text-align:center">`).join('')}<button class="vid" data-kgadd="${esc(it.name)}" style="border:0;margin:0;padding:6px 10px">+</button></div>
+          <small class="muted" style="display:block">${lk ? `Última vez: ${esc(lk.v)} kg` : 'Carga (kg) · + para juntar outra'}</small>`}
           ${ytOk(it.video) ? `<a class="vid" href="${esc(it.video)}" target="_blank" rel="noopener">▶ Ver vídeo</a> <button class="vid" data-vid="${i}" style="background:none;border:0;opacity:.6">✎</button>` : `<button class="vid" data-vid="${i}" style="border:0">🎬 Juntar vídeo</button>`}</div>
           ${isTime ? '' : `<button class="rest" data-rest="${it.rest}">⏱ ${it.rest}s</button>`}</div>`; }).join('')}
       <div class="row"><button class="food" id="trFinish">${ses.finished ? 'Atualizar registo' : '✓ Treino feito'}</button></div>
@@ -1810,7 +1811,15 @@ function renderTreino() {
     const v = u.trim(); if (v && !ytOk(v)) { alert('Esse link não é do YouTube. Copia em YouTube → Partilhar → Copiar link.'); return; }
     it.video = v; save(); renderTreino(); });
   $('trMain').querySelectorAll('[data-kg]').forEach(inp => inp.onchange = () => {
-    ses.kg ||= {}; const v = inp.value.trim(); if (v) ses.kg[inp.dataset.kg] = v; else delete ses.kg[inp.dataset.kg]; save(); });
+    ses.kg ||= {}; const nm = inp.dataset.kg, n = +inp.dataset.s; let a = ses.kg[nm]; a = Array.isArray(a) ? a : (a ? [a] : []);
+    a[n] = inp.value.trim(); for (let j = 0; j < a.length; j++) a[j] ||= '';
+    while (a.length && !a[a.length-1]) a.pop();
+    if (a.length) ses.kg[nm] = a; else delete ses.kg[nm]; kgPlus[nm] = 0; save(); });
+  $('trMain').querySelectorAll('[data-kgadd]').forEach(b => b.onclick = () => {
+    const nm = b.dataset.kgadd, boxes = $('trMain').querySelectorAll(`[data-kg="${CSS.escape(nm)}"]`);
+    if (boxes.length && !boxes[boxes.length-1].value.trim()) { boxes[boxes.length-1].focus(); return; }
+    kgPlus[nm] = (kgPlus[nm]||0) + 1; renderTreino();
+    const nb = $('trMain').querySelectorAll(`[data-kg="${CSS.escape(nm)}"]`); nb[nb.length-1].focus(); });
   $('trMain').querySelectorAll('[data-rest]').forEach(b => b.onclick = () => startRest(+b.dataset.rest));
   if ($('trFinish')) $('trFinish').onclick = finishWorkout;
   // outro treino
