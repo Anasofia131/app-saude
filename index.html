@@ -1695,20 +1695,29 @@ function defaultWorkouts() {
   const st = (name, sets, reps, load, scheme) => ({ name, sets, reps, rest:40, load, video:'', ...(scheme?{scheme}:{}) });
   const ca = (name, cardio, min) => ({ name, cardio, min, video:'' });
   const walk = () => ca('Caminhada intensa','walk',30), stairs = () => ca("Escada 3x10' + 1' agrupado",'stairs',30), ell = () => ca('Elíptico','elliptical',30);
+  const V = id => `https://youtube.com/shorts/${id}`;
+  const sp = o => ({ ...o, sup:true });   // faz-se junto com o exercício seguinte
+  const v = (o, id) => ({ ...o, video: V(id) });
   return {
-    A1: { name:'Série A · Perna', items:[ st('Afundo + passada no Smith',4,'10/8','moderada'), st('Agachamento lento profundo',5,'12','moderada'),
-         st("Agachamento sumô + 1' isometria na parede",4,'15','pesada / pesada'), st('Leg 45 (curto + inteiro)',4,'20/12','pesada'),
-         st('Cadeira extensora (pés II + \\ /)',4,'8/12','pesada / moderada'), st('Cadeira adutora',4,'20','pesada'), walk() ] },
-    A2: { name:'Série A · Braço', items:[ st('Tríceps francês HBC',4,'20','moderada'), st('Tríceps corda + ABS supra corda',4,'12/30','moderada / pesada'),
-         st('Crucifixo HBC + ABS remador',4,'15/20','moderada'), st('Flexão de braço',4,'max',''), walk() ] },
-    B1: { name:'Série B · Perna', items:[ st('Stiff barra + recolhimento',4,'12/15','pesada / pesada'), st('Mesa flexora unilateral + simultânea',4,'8/15','pesada'),
+    A1: { name:'Série A · Perna', items:[ sp(v(st('Afundo',4,'10','moderada'),'KFJJCEp_s_A')), v(st('Passada no Smith',4,'8','moderada'),'-7h3tiRnz88'),
+         v(st('Agachamento lento profundo',5,'12','moderada'),'qsU5GCxmeDw'),
+         sp(v(st('Agachamento sumô',4,'15','pesada'),'KiPOwCqMjO0')), v(st('Isometria na parede',4,"1'",'pesada'),'NZjj3LwUsRI'),
+         v(st('Leg 45',4,'20 curto + 12 inteiro','pesada'),'LlC3hJlGijk'),
+         v(st('Cadeira extensora',4,'8 pés II + 12 pés \\ /','pesada / moderada'),'6tk7aDazCd0'),
+         v(st('Cadeira adutora',4,'20','pesada'),'lNdzlqFfWfc'), walk() ] },
+    A2: { name:'Série A · Braço', items:[ v(st('Tríceps francês HBC',4,'20','moderada'),'jeEcGfgIMHQ'),
+         sp(v(st('Tríceps corda',4,'12','moderada'),'CyeuJObXtHc')), st('ABS supra corda',4,'30','pesada'),
+         sp(st('Crucifixo HBC',4,'15','moderada')), st('ABS remador',4,'20',''), st('Flexão de braço',4,'max',''), walk() ] },
+    B1: { name:'Série B · Perna', items:[ sp(st('Stiff barra',4,'12','pesada')), st('Recolhimento',4,'15','pesada'),
+         sp(st('Mesa flexora unilateral',4,'8','pesada')), st('Mesa flexora simultânea',4,'15','pesada'),
          st('Cadeira flexora',5,'8 ⬇ 10 ⬇ 12','pesada'), st('Panturrilha na máquina',4,'20/20','pesada'), stairs() ] },
-    B2: { name:'Série B · Braço', items:[ st('Puxada por trás + elevação lateral HBC',4,'20/12','pesada / moderada'),
-         st('Puxada pela frente + desenvolvimento HBC',4,'8/12','pesada / moderada'), st('ABS oblíquo argola',4,'12/30','pesada'), stairs() ] },
-    C1: { name:'Série C · Perna', items:[ st('Extensão de quadril de lado + elevação pélvica',4,'20/20','pesada / pesada'), st('Perna reta curta',5,'15','pesada'),
-         st('Coice cross (lento)',5,'10','pesada'), st('Cadeira abdutora (curta meio + inteira)',4,'12/20','pesada','2×12 ⬇ 2×20'), ell() ] },
+    B2: { name:'Série B · Braço', items:[ sp(st('Puxada por trás',4,'20','pesada')), st('Elevação lateral HBC',4,'12','moderada'),
+         sp(st('Puxada pela frente',4,'8','pesada')), st('Desenvolvimento HBC',4,'12','moderada'), st('ABS oblíquo argola',4,'12/30','pesada'), stairs() ] },
+    C1: { name:'Série C · Perna', items:[ sp(st('Extensão de quadril de lado',4,'20','pesada')), st('Elevação pélvica',4,'20','pesada'),
+         st('Perna reta curta',5,'15','pesada'), st('Coice cross (lento)',5,'10','pesada'),
+         st('Cadeira abdutora (curta meio + inteira)',4,'12/20','pesada','2×12 ⬇ 2×20'), ell() ] },
     C2: { name:'Série C · Braço', items:[ st('Gravitron',4,'10','pesada'), st('Rosca bíceps HBC',4,'15','moderada'), st('Bíceps barra cross',4,'12','pesada'),
-         st('Martelo HBC + ABS infra prancha',4,'15/30','pesada'), ell() ] }
+         sp(st('Martelo HBC',4,'15','pesada')), st('ABS infra prancha',4,'30','pesada'), ell() ] }
   };
 }
 function ensureTraining() {
@@ -1720,6 +1729,17 @@ function ensureTraining() {
     data.weekPlan = { 0:'R', 1:'A1', 2:'A2', 3:'B1', 4:'B2', 5:'C1', 6:'C2' };
     for (const [k,ses] of Object.entries(data.sessions)) if (k >= dayKey() && !ses.finished && !(ses.done||[]).length) delete data.sessions[k];
     data.trV = 2; save();
+  }
+  if (data.trV < 3) {   // vídeos enviados pela Ana
+    const it = ((data.workouts.A1||{}).items||[]).find(x => x.name === 'Afundo + passada no Smith');
+    if (it && !it.video) it.video = 'https://youtube.com/shorts/-7h3tiRnz88';
+    data.trV = 3; save();
+  }
+  if (data.trV < 4) {   // exercícios combinados separados + vídeos; guarda vídeos já colados na app
+    const keep = {}; for (const w of Object.values(data.workouts||{})) for (const it of w.items||[]) if (it.video) keep[it.name] = it.video;
+    data.workouts = defaultWorkouts();
+    for (const w of Object.values(data.workouts)) for (const it of w.items) if (!it.video && keep[it.name]) it.video = keep[it.name];
+    data.trV = 4; save();
   }
 }
 ensureTraining();
@@ -1770,7 +1790,7 @@ function renderTreino() {
         const isTime = it.cls || it.cardio, lk = isTime ? null : lastKg(wid, it.name), kgv = ((ses.kg||{})[it.name]) || '';
         const det = it.cls ? `${it.min} min de aula` : it.cardio ? `${it.min} min · aeróbico` : `${esc(it.scheme || `${it.sets}x ${it.reps}`)} · pausa ${it.rest}"${it.load?` · carga ${esc(it.load)}`:''}`;
         return `<div class="ex ${on?'done':''}"><button class="chk ${on?'on':''}" data-chk="${i}">${on?'✓':''}</button>
-          <div class="info"><b>${esc(it.name)}</b><small>${det}</small>
+          <div class="info"><b>${esc(it.name)}</b><small>${det}</small>${it.sup ? `<small style="display:block;color:var(--food);font-weight:600">🔗 Intercalado com o seguinte</small>` : ''}
           ${isTime ? '' : `<div class="kg"><input data-kg="${esc(it.name)}" value="${esc(kgv)}" placeholder="kg" inputmode="decimal"><small class="muted">${lk ? `Última: ${esc(lk.v)} kg` : 'Carga que fizeste'}</small></div>`}
           ${ytOk(it.video) ? `<a class="vid" href="${esc(it.video)}" target="_blank" rel="noopener">▶ Ver vídeo</a> <button class="vid" data-vid="${i}" style="background:none;border:0;opacity:.6">✎</button>` : `<button class="vid" data-vid="${i}" style="border:0">🎬 Juntar vídeo</button>`}</div>
           ${isTime ? '' : `<button class="rest" data-rest="${it.rest}">⏱ ${it.rest}s</button>`}</div>`; }).join('')}
