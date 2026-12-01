@@ -317,27 +317,14 @@
     </details>
   </div>
   <div class="card">
-    <h2>Hoje fiz outra coisa</h2>
-    <div class="grid2">
+    <button class="secondary" id="trOtherBtn" style="width:100%">➕ Hoje fiz outra coisa</button>
+    <div id="trOtherBox" class="grid2" style="display:none;margin-top:10px">
       <button class="steps" data-quick="walk">🚶 Caminhada</button>
       <button class="steps" data-quick="cycle">🚴 Cycle</button>
       <button class="steps" data-quick="cross">🏋️ Cross Training</button>
-      <button class="secondary" id="trOther">Outro treino</button>
     </div>
-    <div id="trOtherList" style="display:none;margin-top:10px"></div>
   </div>
-  <div class="card">
-    <details class="hist">
-      <summary class="hist-main" style="background:var(--food-soft);color:var(--food)">Plano semanal e aulas</summary>
-      <div id="trWeek" style="margin-top:12px"></div>
-    </details>
-  </div>
-  <div class="card">
-    <details class="hist">
-      <summary class="hist-main" style="background:var(--body-soft);color:var(--body)">Editar treinos</summary>
-      <div id="trEdit" style="margin-top:12px"></div>
-    </details>
-  </div>
+  <div id="trOtherList" style="display:none"></div><div id="trWeek" style="display:none"></div><div id="trEdit" style="display:none"></div>
 </section>
 <div id="restBar" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:15;
   background:var(--text);color:var(--bg);border-radius:16px;padding:12px 16px;align-items:center;justify-content:space-between;font-weight:600;max-width:456px;margin:0 auto">
@@ -1785,7 +1772,7 @@ function renderTreino() {
         return `<div class="ex ${on?'done':''}"><button class="chk ${on?'on':''}" data-chk="${i}">${on?'✓':''}</button>
           <div class="info"><b>${esc(it.name)}</b><small>${det}</small>
           ${isTime ? '' : `<div class="kg"><input data-kg="${esc(it.name)}" value="${esc(kgv)}" placeholder="kg" inputmode="decimal"><small class="muted">${lk ? `Última: ${esc(lk.v)} kg` : 'Carga que fizeste'}</small></div>`}
-          ${ytOk(it.video) ? `<a class="vid" href="${esc(it.video)}" target="_blank" rel="noopener">▶ Ver vídeo</a>` : ''}</div>
+          ${ytOk(it.video) ? `<a class="vid" href="${esc(it.video)}" target="_blank" rel="noopener">▶ Ver vídeo</a> <button class="vid" data-vid="${i}" style="background:none;border:0;opacity:.6">✎</button>` : `<button class="vid" data-vid="${i}" style="border:0">🎬 Juntar vídeo</button>`}</div>
           ${isTime ? '' : `<button class="rest" data-rest="${it.rest}">⏱ ${it.rest}s</button>`}</div>`; }).join('')}
       <div class="row"><button class="food" id="trFinish">${ses.finished ? 'Atualizar registo' : '✓ Treino feito'}</button></div>
     </div>`;
@@ -1794,6 +1781,10 @@ function renderTreino() {
   $('trMain').querySelectorAll('[data-tt]').forEach(b => b.onclick = () => { trTime = +b.dataset.tt; renderTreino(); });
   $('trMain').querySelectorAll('[data-chk]').forEach(b => b.onclick = () => {
     const i = +b.dataset.chk, d = ses.done; const j = d.indexOf(i); if (j>=0) d.splice(j,1); else d.push(i); save(); renderTreino(); });
+  $('trMain').querySelectorAll('[data-vid]').forEach(b => b.onclick = () => {
+    const it = w.items[+b.dataset.vid]; const u = prompt('Cola o link do YouTube (deixa vazio para tirar):', it.video||''); if (u === null) return;
+    const v = u.trim(); if (v && !ytOk(v)) { alert('Esse link não é do YouTube. Copia em YouTube → Partilhar → Copiar link.'); return; }
+    it.video = v; save(); renderTreino(); });
   $('trMain').querySelectorAll('[data-kg]').forEach(inp => inp.onchange = () => {
     ses.kg ||= {}; const v = inp.value.trim(); if (v) ses.kg[inp.dataset.kg] = v; else delete ses.kg[inp.dataset.kg]; save(); });
   $('trMain').querySelectorAll('[data-rest]').forEach(b => b.onclick = () => startRest(+b.dataset.rest));
@@ -1805,7 +1796,7 @@ function renderTreino() {
     $('trOtherList').style.display = 'none'; save(); renderTreino(); window.scrollTo(0,0); });
   renderTrWeek(); renderTrEdit();
 }
-$('trOther').onclick = () => { const l = $('trOtherList'); l.style.display = l.style.display==='none' ? '' : 'none'; };
+$('trOtherBtn').onclick = () => { const l = $('trOtherBox'); l.style.display = l.style.display==='none' ? '' : 'none'; };
 
 function finishWorkout() {
   const ses = todaySession(), w = data.workouts[ses.workout]; if (!w) return;
